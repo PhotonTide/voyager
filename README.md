@@ -10,13 +10,16 @@
 
 - **40+ effects** in six groups: Digital (glitch, datamosh, pixel sort, JPEG, databend…), Analog (VHS, CRT, tape, night vision…), Color, Shape, 3D (wire grid, point cloud, extruded surface) and Type (ASCII, emoji, text, image overlays).
 - **Layers** with blend modes, opacity, and painted masks so an effect only shows where you brush it.
+- **Overlays:** place images or videos on top. Video overlays follow your base video's clock: drag a clip along the timeline to choose when it plays, and drag its ends to trim it. On a photo they loop.
+- **Keying:** remove a green screen or any background colour with the eyedropper, or cut out people automatically (MediaPipe, loaded only when you turn it on).
+- **Sound:** overlays keep their audio, each with its own volume and mute, and video exports record the mix.
 - **Sources:** a photo, a video file, or your camera, live. Take a photo from the camera to keep working on it.
 - **Steer:** drag on the image to aim and push the selected effect.
 - **Motion:** live layers move on one shared clock, so exports loop without a jump.
 - **Chaos** builds a random stack. Lock the layers you like and Chaos keeps them. **Randomize** rerolls one layer.
 - **Export** a full resolution PNG or JPG, an MP4 or WebM recording, or a seamless GIF.
 - **Share** a link that carries your stack, so anyone can try it on their own photo.
-- **Autosave:** your photo or video, layers, masks and placed images survive a reload.
+- **Autosave:** your photo or video, layers, masks and overlays survive a reload.
 - Works on phones: touch steering, two-finger zoom, and saving straight to Photos.
 
 ## Keys
@@ -24,7 +27,7 @@
 | Key | Action |
 | --- | --- |
 | Space | Freeze or play |
-| O / V / P | Open a file / camera / place an image on top |
+| O / V / P | Open a file / camera / place an image or video on top |
 | A | Add an effect |
 | R / Shift R | Chaos / randomize the selected layer |
 | L | Lock the selected layer, or pin a placed image so zooming and dragging cannot move it |

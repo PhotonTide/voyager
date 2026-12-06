@@ -87,6 +87,22 @@ button{cursor:pointer}
 .tools input[type=range]{width:80px}
 .hint{position:absolute;right:16px;bottom:22px;max-width:40%;text-align:right;color:var(--faint);font-size:12px;pointer-events:none}
 @media (max-width:820px){.hint{display:none}}
+.tl{--nw:96px;--x:0;position:relative;border-top:1px solid var(--line);padding:6px 16px 6px;font:400 10px/1 var(--mono);letter-spacing:.06em;color:var(--faint);user-select:none;-webkit-user-select:none;touch-action:none}
+.tl-row{display:grid;grid-template-columns:var(--nw) 1fr;align-items:center;height:22px;cursor:pointer}
+.tl-row+.tl-row{margin-top:3px}
+.tl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
+.tl-row.sel .tl-name{color:var(--gold)}
+.tl-track{position:relative;height:100%;background:var(--ground);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.tl-ruler{background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--tick,10%));cursor:ew-resize}
+.tl-ghost{position:absolute;top:3px;bottom:3px;background:rgba(138,142,163,.10);border-radius:2px}
+.tl-bar{position:absolute;top:2px;bottom:2px;min-width:6px;background:var(--gold-dim);border:1px solid var(--gold);border-radius:2px;cursor:grab;color:var(--text);padding:0 12px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.tl-row.sel .tl-bar{background:#7a6230}
+.tl-bar.nomove{cursor:default}
+.tl-h{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;background:rgba(244,207,122,.35)}
+.tl-h.l{left:0}.tl-h.r{right:0}
+.tl-head{position:absolute;top:2px;bottom:2px;width:1px;background:var(--rec);left:calc(16px + var(--nw) + (100% - 32px - var(--nw)) * var(--x));pointer-events:none}
+.tl-head[hidden]{display:none}
+@media (pointer:coarse){.tl-row{height:30px}.tl-h{width:16px}}
 .telemetry{display:flex;gap:18px;padding:8px 16px;border-top:1px solid var(--line);font:400 10.5px/1.2 var(--mono);letter-spacing:.06em;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .telemetry b{font-weight:500;color:var(--muted)}
 .telemetry .live b{color:var(--gold)}
@@ -297,7 +313,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
     <button class="btn gold" id="bExport" title="Export (E)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="bOpen" title="Open photo or video (O)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 12.5V4h4l1.5 1.5H14v7z"/></svg><span class="lbl">Open</span></button>
     <button class="btn" id="bCam" title="Use your camera (V)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4.5" width="9" height="8" rx="1"/><path d="m10.5 7.5 4-2.5v7l-4-2.5"/></svg><span class="lbl">Camera</span></button>
-    <button class="btn" id="bPlace" title="Place an image on top of your photo (P)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4.5" width="9" height="9"/><rect x="5.5" y="1.5" width="9" height="9" fill="var(--panel)"/></svg><span class="lbl">Place image</span></button>
+    <button class="btn" id="bPlace" title="Place an image or video on top (P)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4.5" width="9" height="9"/><rect x="5.5" y="1.5" width="9" height="9" fill="var(--panel)"/></svg><span class="lbl">Place image</span></button>
     <button class="btn" id="bUndo" title="Undo (Ctrl/Cmd Z)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 3 2 6l3 3M2.5 6H10a4 4 0 0 1 0 8H7"/></svg><span class="lbl">Undo</span></button>
     <button class="btn" id="bRedo" title="Redo (Shift Ctrl/Cmd Z)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m11 3 3 3-3 3M13.5 6H6a4 4 0 0 0 0 8h3"/></svg><span class="lbl">Redo</span></button>
     <span class="sep"></span>
@@ -339,6 +355,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
       </div>
       <div class="drop" id="drop" hidden>DROP TO PLACE ON TOP</div>
     </div>
+    <div class="tl" id="tl" hidden><div class="tl-row tl-top"><span class="tl-name" id="tlTime">0.0 S</span><div class="tl-track tl-ruler" id="tlRuler" title="Drag to scrub your video"></div></div><div id="tlRows"></div><span class="tl-head" id="tlHead"></span></div>
     <div class="telemetry" id="telemetry"></div>
   </main>
 
@@ -348,7 +365,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
       <div class="chips" id="presets"></div>
     </section>
     <section class="sec" id="imagesSec">
-      <div class="sec-h"><h2>Images</h2><div class="row" style="gap:6px"><button class="btn" id="bPlace2">+ Place image</button><button class="btn" id="bRemoveImg" disabled>Remove image</button></div></div>
+      <div class="sec-h"><h2>Overlays</h2><div class="row" style="gap:6px"><button class="btn" id="bPlace2" title="Place an image or video on top (P)">+ Place</button><button class="btn" id="bRemoveImg" disabled>Remove</button></div></div>
       <ul class="imgs" id="imgs"></ul>
     </section>
     <section class="sec">
@@ -427,7 +444,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
 </div>
 
 <input type="file" id="file" accept="image/*,video/*" hidden>
-<input type="file" id="file2" accept="image/*" hidden>
+<input type="file" id="file2" accept="image/*,video/*" hidden>
 <div class="toast" id="toast" hidden></div>
 <script>
 "use strict";
@@ -913,9 +930,9 @@ const FX_LIST = [
  modes:['Wide','Mono','Serif','Heavy'],modeLabel:'Font',c:['#f4ead2','#000000'],cLabels:['Color','Unused'],
  p:[['Size',.02,.5,.12,.005],['Tracking',-.1,.6,.1,.01],['Glow',0,1,0]],
  glsl:`vec4 fx(vec2 uv){ vec4 t=texture(uAux,uv); vec3 b=T(uv).rgb; vec3 g=mix(b,uC0,t.g*P2); return vec4(mix(g,uC0,t.r),1.0);}`},
-{id:'image',name:'OVERLAY',cat:'Type',aux:'image',live:false,desc:'Places another image on top of your photo, like a silhouette or a cutout. Transparent PNGs keep their transparency. Drag to move, scroll or pinch to resize, and lock it once it is where you want it.',
- modes:['Fit','Fill','Tile'],
- p:[['Scale',.05,3,.6,.01],['Rotate',-180,180,0,1],['Key out dark',0,1,0],['Key out light',0,1,0]],
+{id:'image',name:'OVERLAY',cat:'Type',aux:'image',live:false,desc:'Places an image or video on top of your base. Transparent PNGs keep their transparency; Key colour or Cut out people drops a background. Drag to move, scroll or pinch to resize, and lock it once it is where you want it.',
+ modes:['Fit','Fill','Tile'],decl:'uniform float uSeg;uniform float uSegInv;\n',c:['#00b140','#000000'],cLabels:['Key colour','Unused'],
+ p:[['Scale',.05,3,.6,.01],['Rotate',-180,180,0,1],['Key out dark',0,1,0],['Key out light',0,1,0],['Key colour amount',0,1,0],['Key softness',0,1,.2]],
  glsl:`vec4 fx(vec2 uv){
   vec3 b=T(uv).rgb; float ra=uRes.x/uRes.y, rb=uAuxRes.x/uAuxRes.y;
   vec2 sz=uMode==0?(ra>rb?vec2(rb/ra,1.0):vec2(1.0,ra/rb)):(ra>rb?vec2(1.0,ra/rb):vec2(rb/ra,1.0)); sz*=P0;
@@ -925,6 +942,12 @@ const FX_LIST = [
   vec4 t=texture(uAux,q); float l=L(t.rgb); float a=t.a;
   if(P2>0.001) a*=smoothstep(P2-0.05,P2+0.05,l);
   if(P3>0.001) a*=1.0-smoothstep(1.0-P3-0.05,1.0-P3+0.05,l);
+  if(P4>0.001){ // colour key: distance mostly in chroma, a little in brightness, so shadows on a green screen still key
+    vec3 kc=uC0; vec2 cc=vec2(dot(t.rgb,vec3(-0.169,-0.331,0.5)),dot(t.rgb,vec3(0.5,-0.419,-0.081)));
+    vec2 kk=vec2(dot(kc,vec3(-0.169,-0.331,0.5)),dot(kc,vec3(0.5,-0.419,-0.081)));
+    float d=length(vec3((l-L(kc))*0.35,cc-kk)); float th=P4*0.34; float k=smoothstep(th,th+0.01+P5*0.22,d);
+    a*=k; t.rgb=mix(t.rgb,vec3(l),(1.0-k)*0.6); }
+  if(uSeg>0.5){ float m=smoothstep(0.25,0.75,texture(uPrev,q).r); a*=mix(m,1.0-m,uSegInv); }
   return vec4(mix(b,t.rgb,a),1.0);}`},
 ];
 const FXM = Object.fromEntries(FX_LIST.map(f=>[f.id,f]));
@@ -1229,7 +1252,7 @@ const UP=new Float32Array(8);
 function renderStack(C,phase,step,list){
   list=list||S.layers; let cur=C.src;
   for(const L of list){
-    if(!L.on) continue; const fx=FXM[L.type]; if(!fx) continue;
+    if(!L.on||L._hidden) continue; const fx=FXM[L.type]; if(!fx) continue;
     const P=prog(fx); if(!P) continue;
     const ph=L.live?phase:0;
     let aux=blackTex, auxRes=[1,1];
@@ -1242,6 +1265,7 @@ function renderStack(C,phase,step,list){
     let outTex, outFB, prevTex=blackTex, fb=null, reset=0;
     if(fx.feedback){ fb=getFB(C,L); prevTex=fb.tex[fb.i]; outTex=fb.tex[1-fb.i]; outFB=fb.fb[1-fb.i]; reset=fb.fresh?1:0; }
     else if(cur===C.A){ outTex=C.B; outFB=C.fbB; } else { outTex=C.A; outFB=C.fbA; }
+    const seg=fx.aux==='image'&&L.cut&&L._seg?L._seg:null; if(seg) prevTex=seg.tex;
     gl.bindFramebuffer(gl.FRAMEBUFFER,outFB); gl.viewport(0,0,C.W,C.H); gl.useProgram(P.p);
     bindTex(0,cur); bindTex(1,(L.maskOn&&L._mask)?maskTex(L):whiteTex); bindTex(2,prevTex); bindTex(3,aux);
     gl.uniform2f(P.u('uRes'),C.W,C.H); gl.uniform2f(P.u('uAuxRes'),auxRes[0],auxRes[1]);
@@ -1252,6 +1276,7 @@ function renderStack(C,phase,step,list){
     gl.uniform1i(P.u('uMode'),L.mode|0); gl.uniform1i(P.u('uBlend'),L.blend|0);
     gl.uniform3fv(P.u('uC0'),hex3(L.c0)); gl.uniform3fv(P.u('uC1'),hex3(L.c1));
     if(fx.aux==='emoji'){ gl.uniform3fv(P.u('uEm[0]'),ATL.emojiCols); gl.uniform1i(P.u('uEmN'),ATL.emojiN); }
+    if(fx.aux==='image'){ gl.uniform1f(P.u('uSeg'),seg?1:0); gl.uniform1f(P.u('uSegInv'),L.cut===2?1:0); }
     drawQuad();
     if(fb){ fb.i=1-fb.i; fb.fresh=false; }
     cur=outTex;
@@ -1386,9 +1411,9 @@ function newLayer(type,o={},temp){
   const fx=FXM[type]; if(!fx) return null; if(fx.needsFloat&&!FLOAT_OK) return null;
   const L={id:LID++,type,on:true,opacity:1,blend:0,p:fx.p.map(q=>q[3]),mode:0,c0:fx.c?fx.c[0]:'#0a0a14',c1:fx.c?fx.c[1]:'#f4ead2',
     pt:(fx.pt||[.5,.5]).slice(),vec:(fx.vec||[.14,.05]).slice(),seed:1+Math.floor(Math.random()*9000),live:fx.live!==false,maskOn:false,maskInv:false,
-    text:fx.aux==='text'?'VOYAGER':''};
+    text:fx.aux==='text'?'VOYAGER':'',tStart:0,tIn:0,tOut:0,vol:1,mute:false,cut:0};
   if(o.p) for(const k in o.p) L.p[+k]=o.p[k];
-  ['opacity','blend','mode','c0','c1','pt','vec','live','text','seed','on','maskInv','lock'].forEach(k=>{ if(o[k]!==undefined) L[k]=Array.isArray(o[k])?o[k].slice():o[k]; });
+  ['opacity','blend','mode','c0','c1','pt','vec','live','text','seed','on','maskInv','lock','tStart','tIn','tOut','vol','mute','cut'].forEach(k=>{ if(o[k]!==undefined) L[k]=Array.isArray(o[k])?o[k].slice():o[k]; });
   if(!temp) RT.set(L.id,L);
   return L;
 }
@@ -1408,9 +1433,11 @@ function cleanLayer(d){
   if(typeof d.live==='boolean') o.live=d.live; if(typeof d.on==='boolean') o.on=d.on;
   if(typeof d.maskInv==='boolean') o.maskInv=d.maskInv; if(typeof d.lock==='boolean') o.lock=d.lock;
   if(typeof d.text==='string') o.text=d.text.slice(0,400);
+  o.tStart=num(d.tStart,-3600,3600,0); o.tIn=num(d.tIn,0,3600,0); o.tOut=num(d.tOut,0,3600,0); o.vol=num(d.vol,0,1,1);
+  if(typeof d.mute==='boolean') o.mute=d.mute; o.cut=Math.round(num(d.cut,0,2,0));
   return [d.type,o];
 }
-const SER=['id','type','on','opacity','blend','p','mode','c0','c1','pt','vec','seed','live','maskOn','maskInv','text','lock'];
+const SER=['id','type','on','opacity','blend','p','mode','c0','c1','pt','vec','seed','live','maskOn','maskInv','text','lock','tStart','tIn','tOut','vol','mute','cut'];
 function ser(L){ const o={}; SER.forEach(k=>o[k]=Array.isArray(L[k])?L[k].slice():L[k]); return o; }
 const selLayer=()=>S.layers.find(l=>l.id===S.sel)||null;
 
@@ -1529,13 +1556,14 @@ function renderInspector(){
       <p class="ins-desc">${fx.desc}</p>`;
   if(fx.modes) h+=`<div class="field"><div class="field-h"><span>${fx.modeLabel||'Mode'}</span></div><div class="seg">${fx.modes.map((m,i)=>`<button data-mode="${i}" class="${L.mode===i?'on':''}">${m}</button>`).join('')}</div></div>`;
   if(fx.aux==='text') h+=`<div class="field"><div class="field-h"><span>Text</span></div><textarea id="f-text" data-k="text" rows="2">${esc(L.text)}</textarea></div>`;
-  if(fx.aux==='image') h+=`<div class="field"><button class="btn" data-act="loadimg">${L._img?'Replace image':'Choose image'}</button></div>`;
+  if(fx.aux==='image') h+=`<div class="field"><button class="btn" data-act="loadimg">${L._img?(isVidOv(L)?'Replace video':'Replace image'):'Choose image or video'}</button></div>`;
   if(fx.aux==='field') h+=`<div class="field"><button class="btn" data-act="fieldreset">Reset melt</button></div>`;
   fx.p.forEach((q,i)=>{ if(fx.kind==='3d'&&i===6&&fx.geo!=='points') return;
     h+=`<div class="field"><div class="field-h"><span>${q[0]}</span><output id="o-p${i}">${fmtV(L.p[i],q)}</output></div>
       <input type="range" id="f-p${i}" data-p="${i}" min="${q[1]}" max="${q[2]}" step="${stepOf(q)}" value="${L.p[i]}"></div>`; });
   if(fx.c){ const lab=fx.cLabels||['Color 1','Color 2']; const show=[lab[0]!=='Unused',lab[1]!=='Unused'];
-    h+=`<div class="row" style="margin-bottom:12px">${show[0]?`<div class="field"><div class="field-h"><span>${lab[0]}</span></div><input type="color" id="f-c0" data-k="c0" value="${L.c0}"></div>`:''}${show[1]?`<div class="field"><div class="field-h"><span>${lab[1]}</span></div><input type="color" id="f-c1" data-k="c1" value="${L.c1}"></div>`:''}</div>`; }
+    h+=`<div class="row" style="margin-bottom:12px;align-items:flex-end">${show[0]?`<div class="field"><div class="field-h"><span>${lab[0]}</span></div><input type="color" id="f-c0" data-k="c0" value="${L.c0}"></div>`:''}${show[1]?`<div class="field"><div class="field-h"><span>${lab[1]}</span></div><input type="color" id="f-c1" data-k="c1" value="${L.c1}"></div>`:''}${fx.aux==='image'&&L._img?`<button class="btn" data-act="pickkey" title="Click the overlay to pick the colour to remove"${S.picking===L.id?' style="border-color:var(--gold)"':''}>${S.picking===L.id?'Click the overlay…':'Pick from overlay'}</button>`:''}</div>`; }
+  if(fx.aux==='image'&&L._img) h+=ovControls(L);
   h+=`<div class="subh">Mix</div>
     <div class="row" style="margin-bottom:12px"><div class="field"><div class="field-h"><span>Blend</span></div><select id="f-blend" data-k="blend">${BLENDS.map((b,i)=>`<option value="${i}"${L.blend===i?' selected':''}>${b}</option>`).join('')}</select></div>
     <div class="field"><div class="field-h"><span>Opacity</span><output id="o-op">${Math.round(L.opacity*100)}%</output></div><input type="range" id="f-op" data-k="opacity" min="0" max="1" step="0.01" value="${L.opacity}"></div></div>`;
@@ -1562,7 +1590,7 @@ function updHint(){
   if(!L) t='Add an effect to start.';
   else if(S.tool!=='touch') t=S.tool==='paint'?'Brush over the photo to reveal '+fx.name+' there.':'Brush over the photo to hide '+fx.name+' there.';
   else if(L.type==='liquify') t='Drag on the photo to melt it.';
-  else if(isPlaced(L)&&L.lock) t=(L.type==='image'?'Image':'Text')+' is locked in place. Unlock it under Images or Layers to move it.';
+  else if(isPlaced(L)&&L.lock) t=(L.type==='image'?'Image':'Text')+' is locked in place. Unlock it under Overlays or Layers to move it.';
   else if(L.type==='image') t=L._img?'Drag to move. Scroll or pinch to resize, Shift + scroll or twist to rotate. Lock it to zoom over it instead.':'Choose an image for this overlay.';
   else if(fx.usesPt&&fx.usesVec) t='Drag on the image. Where you press and how far you drag both steer '+fx.name+'.';
   else if(fx.usesPt) t='Tap or drag on the image to place '+fx.name+'.';
@@ -1586,10 +1614,10 @@ function renderImages(){
     <div class="img-acts"><button data-replace="1" title="Swap in a different base photo">Replace</button></div></li>`;
   h+=imgs.map(L=>`<li class="img-row${L.id===S.sel?' sel':''}${L.on?'':' off'}" data-img="${L.id}" tabindex="0" aria-current="${L.id===S.sel}">
     ${L._img&&L._img.thumb?`<img class="thumb" src="${L._img.thumb}" alt="">`:'<span class="thumb"></span>'}
-    <div class="img-meta"><b>${esc(L._img?L._img.name.toUpperCase():'EMPTY OVERLAY')}</b><small>ON TOP · ${Math.round(L.p[0]*100)}% · ${Math.round(L.p[1]||0)}°${L.lock?' · LOCKED':''}</small></div>
+    <div class="img-meta"><b>${esc(L._img?L._img.name.toUpperCase():'EMPTY OVERLAY')}</b><small>${isVidOv(L)?'VIDEO '+(ovRange(L)[1]-ovRange(L)[0]).toFixed(1)+' S · ':'ON TOP · '}${Math.round(L.p[0]*100)}% · ${Math.round(L.p[1]||0)}°${L.lock?' · LOCKED':''}</small></div>
     <div class="img-acts"><button class="lk${L.lock?' on':''}" data-imglock="${L.id}" title="${lockTitle(L)} (L)" aria-label="${L.lock?'Unlock':'Lock'} image" aria-pressed="${!!L.lock}">${L.lock?LOCK_ON:LOCK_OFF}</button><button data-imgeye="${L.id}" title="${L.on?'Hide':'Show'}" aria-label="${L.on?'Hide':'Show'} image">${L.on?EYE_ON:EYE_OFF}</button><button class="rm" data-imgdel="${L.id}" title="Remove this image">Remove</button></div></li>`).join('');
-  if(!imgs.length) h+=`<li class="note" style="margin:4px 0 0">Drop or place an image to put it on top of your photo.</li>`;
-  $('#imgs').innerHTML=h; const sl=selLayer(); $('#bRemoveImg').disabled=!(sl&&sl.type==='image');
+  if(!imgs.length) h+=`<li class="note" style="margin:4px 0 0">Drop or place an image or video to put it on top.</li>`;
+  $('#imgs').innerHTML=h; const sl=selLayer(); $('#bRemoveImg').disabled=!(sl&&sl.type==='image'); renderTimeline();
 }
 function deleteLayer(L,quiet){
   const i=S.layers.indexOf(L); if(i<0) return; S.layers.splice(i,1);
@@ -1706,6 +1734,9 @@ function pinchInfo(){ const [a,b]=[...PTRS.values()]; const dx=b[0]-a[0], dy=b[1
 function syncSlider(i){ const L=selLayer(); const el=$('#f-p'+i), o=$('#o-p'+i); if(el) el.value=L.p[i]; if(o) o.textContent=fmtV(L.p[i],FXM[L.type].p[i]); }
 hud.addEventListener('pointerdown',e=>{
   if(e.button===2||e.button===1) return;
+  if(S.picking){ e.preventDefault(); const K=RT.get(S.picking); S.picking=null; hud.style.cursor='';
+    if(K&&pickKey(K,toUV(e))){ commit(); toast('Key colour picked. Raise Key colour amount if some still shows.'); } else toast('That spot is outside the overlay. Pick again from the overlay.');
+    renderInspector(); dirty=true; return; }
   const L=selLayer(); e.preventDefault(); capture(hud,e);
   PTRS.set(e.pointerId,[e.clientX,e.clientY]);
   if(PTRS.size===2){ drag=null; const pi=pinchInfo();
@@ -1771,6 +1802,7 @@ insp.addEventListener('input',e=>{
   else if(el.dataset.k==='opacity'){ L.opacity=+el.value; $('#o-op').textContent=Math.round(L.opacity*100)+'%'; }
   else if(el.dataset.k==='c0'||el.dataset.k==='c1'){ L[el.dataset.k]=el.value; }
   else if(el.dataset.k==='text'){ L.text=el.value; }
+  else if(el.dataset.k==='vol'){ L.vol=+el.value; $('#o-vol').textContent=Math.round(L.vol*100)+'%'; return; }
   else return;
   S.activePreset=null; dirty=true;
 });
@@ -1780,14 +1812,16 @@ insp.addEventListener('change',e=>{
   else if(k==='live') L.live=el.checked;
   else if(k==='maskOn'){ if(el.checked){ const m=ensureMask(L); if(!m.painted){ m.x.fillStyle='#fff'; m.x.fillRect(0,0,m.w,m.h); m.dirty=true; m.ver=++MASKV; m.painted=true; } } L.maskOn=el.checked; renderInspector(); }
   else if(k==='maskInv') L.maskInv=el.checked;
+  else if(k==='mute') L.mute=el.checked;
   commit(); renderLayers(); renderImages(); dirty=true;
 });
 insp.addEventListener('click',e=>{
   const L=selLayer(); if(!L) return; const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.mode!==undefined){ L.mode=+b.dataset.mode; S.activePreset=null; commit(); renderInspector(); dirty=true; return; }
+  if(b.dataset.cut!==undefined){ L.cut=+b.dataset.cut; if(L.cut) ensureSeg(); commit(); renderInspector(); dirty=true; return; }
   const a=b.dataset.act; if(!a) return; const i=S.layers.indexOf(L);
   if(a==='del'){ deleteLayer(L); return; }
-  else if(a==='dup'){ const n=newLayer(L.type,ser(L)); n.seed=L.seed; n._img=L._img; if(L._mask){ const m=ensureMask(n); m.x.drawImage(L._mask.c,0,0,m.w,m.h); m.painted=true; m.dirty=true; m.ver=++MASKV; n.maskOn=L.maskOn; } S.layers.splice(i+1,0,n); S.sel=n.id; }
+  else if(a==='dup'){ const n=newLayer(L.type,ser(L)); n.seed=L.seed; if(isVidOv(L)) loadOverlay(n,L._img.blob,()=>{ renderAll(); dirty=true; },L._img.name); else n._img=L._img; if(L._mask){ const m=ensureMask(n); m.x.drawImage(L._mask.c,0,0,m.w,m.h); m.painted=true; m.dirty=true; m.ver=++MASKV; n.maskOn=L.maskOn; } S.layers.splice(i+1,0,n); S.sel=n.id; }
   else if(a==='rand'){ randomizeSel(); return; }
   else if(a==='lock'){ toggleLock(L); return; }
   else if(a==='reseed') L.seed=1+Math.floor(Math.random()*9000);
@@ -1796,26 +1830,208 @@ insp.addEventListener('click',e=>{
   else if(a==='maskfill'){ const m=ensureMask(L); m.x.fillStyle='#fff'; m.x.fillRect(0,0,m.w,m.h); m.painted=true; m.dirty=true; m.ver=++MASKV; L.maskOn=true; }
   else if(a==='fieldreset'){ clearField(L); }
   else if(a==='loadimg'){ pendingImg=L; $('#file2').click(); return; }
+  else if(a==='pickkey'){ S.picking=S.picking===L.id?null:L.id; renderInspector(); hud.style.cursor=S.picking?'crosshair':''; if(S.picking) toast('Click the colour in the overlay you want to remove.'); return; }
+  else if(a==='ovhere'){ if(S.doc.kind!=='video') return; L.tStart=Math.round((S.doc.img.currentTime)*100)/100; }
   commit(); renderAll(); dirty=true;
 });
 let pendingImg=null;
 function loadOverlay(L,f,done,name){
+  if((f.type||'').startsWith('video/')) return loadOverlayVideo(L,f,done,name);
   const url=URL.createObjectURL(f); const im=new Image();
-  im.onload=()=>{ URL.revokeObjectURL(url); if(L._img) gl.deleteTexture(L._img.tex);
+  im.onload=()=>{ URL.revokeObjectURL(url); dropOverlay(L);
     const c=document.createElement('canvas'); const s=Math.min(1,2048/Math.max(im.width,im.height)); c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s));
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     const tex=mkTex(c.width,c.height,{src:c}); gl.bindTexture(gl.TEXTURE_2D,tex); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     const tc=document.createElement('canvas'); const ts=96/Math.max(c.width,c.height); tc.width=Math.max(1,Math.round(c.width*ts)); tc.height=Math.max(1,Math.round(c.height*ts)); tc.getContext('2d').drawImage(c,0,0,tc.width,tc.height);
-    L._img={tex,w:c.width,h:c.height,blob:f,name:name||(f.name||'image').replace(/\.[^.]+$/,''),thumb:tc.toDataURL('image/png')}; renderAll(); dirty=true; scheduleSave(); if(done) done(); };
+    L._img={tex,w:c.width,h:c.height,src:c,blob:f,name:name||(f.name||'image').replace(/\.[^.]+$/,''),thumb:tc.toDataURL('image/png')}; renderAll(); dirty=true; scheduleSave(); if(done) done(); };
   im.onerror=()=>{ toast('Could not open that image. Convert HEIC photos to JPG or PNG first.'); if(done&&restoring) done(); }; im.src=url;
 }
 function placeImage(f){
-  if(!f) return; if(f.type&&!f.type.startsWith('image/')){ toast('That file is not an image.'); return; }
-  const L=newLayer('image',{}); L.pt=[.5,.5];
-  loadOverlay(L,f,()=>{ let k=0; while(S.layers[k]&&S.layers[k].type==='image') k++; S.layers.splice(k,0,L); S.sel=L.id; S.activePreset=null; setTool('touch'); commit(); renderAll(); dirty=true;
-    toast(S.layers.length>1?'Placed on your photo, under your effects so they glitch it too. Drag to move, scroll or pinch to resize, then lock it under Images.':'Placed on your photo. Drag to move, scroll or pinch to resize.'); });
+  if(!f) return; const isV=(f.type||'').startsWith('video/');
+  if(f.type&&!f.type.startsWith('image/')&&!isV){ toast('That file is not an image or video.'); return; }
+  const L=newLayer('image',{}); L.pt=[.5,.5]; if(isV&&S.doc.kind==='video') L.tStart=Math.round(S.doc.img.currentTime*100)/100;
+  loadOverlay(L,f,()=>{ if(isV){ let k=0; while(S.layers[k]&&S.layers[k].type==='image') k++; S.layers.splice(k,0,L); S.sel=L.id; S.activePreset=null; setTool('touch'); commit(); renderAll(); dirty=true;
+      toast(S.doc.kind==='video'?`Video placed at ${L.tStart.toFixed(1)} s. Drag its bar in the timeline to move or trim it.`:'Video placed. It loops on top; trim it in the timeline under the image.'); return; } let k=0; while(S.layers[k]&&S.layers[k].type==='image') k++; S.layers.splice(k,0,L); S.sel=L.id; S.activePreset=null; setTool('touch'); commit(); renderAll(); dirty=true;
+    toast(S.layers.length>1?'Placed on your photo, under your effects so they glitch it too. Drag to move, scroll or pinch to resize, then lock it under Overlays.':'Placed on your photo. Drag to move, scroll or pinch to resize.'); });
 }
-function incoming(f){ if(!f) return; if(S.doc.kind==='sample'||(f.type||'').startsWith('video/')) loadFile(f); else placeImage(f); }
+function incoming(f){ if(!f) return; if(S.doc.kind==='sample') loadFile(f); else placeImage(f); }
+/* ---------- video overlays: timing on the base timeline, sound, colour key and people cutout ---------- */
+const isVidOv=L=>!!(L&&L._img&&L._img.video);
+/* trimmed part of the clip, in clip seconds */
+function ovRange(L){ const d=L._img.dur; const a=clamp(L.tIn||0,0,Math.max(0,d-.1)); const b=L.tOut>a+.05?Math.min(L.tOut,d):d; return [a,b]; }
+function dropOverlay(L){
+  const I=L._img; if(!I) return; L._img=null; if(L._seg){ gl.deleteTexture(L._seg.tex); L._seg=null; }
+  for(const o of RT.values()) if(o._img===I) return; // a duplicate still uses it
+  if(I.video){ const v=I.video; v.pause(); if(v._src) try{ v._src.disconnect(); }catch(e){} URL.revokeObjectURL(v._url); v.removeAttribute('src'); v.load(); }
+  gl.deleteTexture(I.tex);
+}
+function loadOverlayVideo(L,f,done,name){
+  const v=mkVideoEl(); v.preload='auto'; v.loop=false; v._url=URL.createObjectURL(f);
+  v.onloadeddata=()=>{ v.onloadeddata=null; dropOverlay(L);
+    const w=v.videoWidth, h=v.videoHeight; const tex=mkTex(w,h,{src:v});
+    const tc=document.createElement('canvas'); const ts=96/Math.max(w,h); tc.width=Math.max(1,Math.round(w*ts)); tc.height=Math.max(1,Math.round(h*ts)); tc.getContext('2d').drawImage(v,0,0,tc.width,tc.height);
+    const dur=vidDur(v);
+    L._img={tex,w,h,blob:f,name:name||fileName(f),thumb:tc.toDataURL('image/jpeg',.8),video:v,dur};
+    L.tIn=clamp(L.tIn||0,0,Math.max(0,dur-.1)); if(!(L.tOut>L.tIn)||L.tOut>dur) L.tOut=dur;
+    watchFrames(v); renderAll(); dirty=true; scheduleSave(); if(done) done(); };
+  v.onerror=()=>{ URL.revokeObjectURL(v._url); toast('This browser cannot play that video. Try an MP4 (H.264) or WebM.'); if(done&&restoring) done(); };
+  v.src=v._url;
+}
+function watchFrames(v){ v._fresh=true; if(!v.requestVideoFrameCallback) return; const cb=()=>{ v._fresh=true; if(v.getAttribute('src')) v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+function ovFresh(v){ if(v.requestVideoFrameCallback){ const f=v._fresh; v._fresh=false; return f; } if(v.currentTime!==v._lt){ v._lt=v.currentTime; return true; } return false; }
+function ovLayers(){ const a=[]; for(const L of RT.values()) if(isVidOv(L)) a.push(L); return a; }
+
+/* sound: elements start muted (autoplay rules); after the first tap or key they play out loud.
+   For video export every sound source is routed through one Web Audio graph so the recording gets the mix. */
+const AU={ctx:null,dest:null}; let GEST=false;
+function audioCtx(){ if(AU.ctx) return AU.ctx; const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+  try{ AU.ctx=new A(); AU.dest=AU.ctx.createMediaStreamDestination(); }catch(e){ AU.ctx=null; } return AU.ctx; }
+function hookAudio(v){ if(v._gain) return v._gain; const c=audioCtx(); if(!c) return null;
+  try{ v._src=c.createMediaElementSource(v); v._gain=c.createGain(); v._src.connect(v._gain); v._gain.connect(c.destination); v._gain.connect(AU.dest); }catch(e){ v._gain=null; }
+  return v._gain; }
+['pointerdown','keydown'].forEach(t=>window.addEventListener(t,()=>{ GEST=true; if(AU.ctx&&AU.ctx.state==='suspended') AU.ctx.resume().catch(()=>{}); },{capture:true}));
+function setVol(L){ const v=L._img.video; if(v._gain){ v.volume=1; v._gain.gain.value=L.vol; } else v.volume=clamp(L.vol,0,1); }
+/* one audio track carrying the base sound and every unmuted overlay, or null if this browser cannot mix */
+async function mixTrack(base){
+  const c=audioCtx(); if(!c) return null; try{ await c.resume(); }catch(e){}
+  if(base) hookAudio(base); for(const L of S.layers) if(isVidOv(L)) hookAudio(L._img.video);
+  const t=AU.dest&&AU.dest.stream.getAudioTracks()[0]; return t||null;
+}
+
+/* keep each overlay clip at the right moment: on a video base it follows the base clock from tStart,
+   on a photo or camera it loops its trimmed part */
+function syncOverlays(run){
+  const base=S.doc.kind==='video'?S.doc.img:null; const go=run||(S.playing&&(!base||!base.paused));
+  for(const L of ovLayers()){
+    const v=L._img.video; const live=L.on&&S.layers.includes(L);
+    if(!live){ if(!v.paused) v.pause(); v.muted=true; continue; }
+    const [a,b]=ovRange(L); let want=null; const was=L._hidden;
+    if(base){ const rel=base.currentTime-(L.tStart||0); L._hidden=rel<0||rel>=b-a; if(!L._hidden) want=a+rel; }
+    else { L._hidden=false; if(v.currentTime<a-.05||v.currentTime>=b-.03||v.ended) want=a; }
+    if(was!==L._hidden) dirty=true;
+    if(L._hidden){ if(!v.paused) v.pause(); }
+    else {
+      if(want!==null&&!v.seeking&&Math.abs(v.currentTime-want)>(go&&base?.25:.03)) v.currentTime=want;
+      if(go&&v.paused&&!v._pp) v._pp=v.play().catch(()=>{}).finally(()=>{ v._pp=null; });
+      else if(!go&&!v.paused) v.pause();
+    }
+    v.muted=L.mute||L._hidden||!GEST; setVol(L);
+    if(v.readyState>=2&&ovFresh(v)){ upload(L._img.tex,v); dirty=true; if(L.cut&&MP.seg) segLayer(L); }
+  }
+}
+/* exports: put every overlay exactly on the frame for base time baseT (video base) or loop time freeT (photo or camera) */
+async function ovAt(baseT,freeT){
+  for(const L of S.layers){ if(!isVidOv(L)||!L.on) continue; const v=L._img.video; const [a,b]=ovRange(L); let w;
+    if(baseT!=null){ const rel=baseT-(L.tStart||0); L._hidden=rel<0||rel>=b-a; if(L._hidden) continue; w=a+rel; }
+    else { L._hidden=false; w=a+(((L._t0||0)+freeT)%Math.max(.05,b-a)); }
+    if(!v.paused) v.pause(); if(Math.abs(v.currentTime-w)>.001) await seekTo(v,w);
+    upload(L._img.tex,v); if(L.cut&&MP.seg) segLayer(L); }
+}
+
+/* colour key eyedropper: the same placement maths as the OVERLAY shader, run backwards from a click */
+function pickKey(L,uv){
+  const I=L._img; if(!I||!PV) return false; const ra=PV.W/PV.H, rb=I.w/I.h;
+  let sz=L.mode===0?(ra>rb?[rb/ra,1]:[1,ra/rb]):(ra>rb?[1,ra/rb]:[rb/ra,1]); sz=[sz[0]*L.p[0],sz[1]*L.p[0]];
+  const dx=(uv[0]-L.pt[0])*ra, dy=uv[1]-L.pt[1]; const an=(L.p[1]||0)*Math.PI/180, c=Math.cos(an), s=Math.sin(an);
+  let qx=(c*dx+s*dy)/ra/sz[0]+.5, qy=(-s*dx+c*dy)/sz[1]+.5; if(L.mode===2){ qx-=Math.floor(qx); qy-=Math.floor(qy); }
+  if(qx<0||qy<0||qx>1||qy>1) return false;
+  const k=document.createElement('canvas'); k.width=k.height=1; const x=k.getContext('2d',{willReadFrequently:true});
+  const sx=clamp(qx*I.w-1,0,Math.max(0,I.w-3)), sy=clamp((1-qy)*I.h-1,0,Math.max(0,I.h-3));
+  x.drawImage(I.video||I.src,sx,sy,Math.min(3,I.w),Math.min(3,I.h),0,0,1,1);
+  const d=x.getImageData(0,0,1,1).data; if(d[3]<8) return false;
+  L.c0='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); if(L.p[4]<.05) L.p[4]=.3; return true;
+}
+
+/* people cutout: MediaPipe selfie segmenter, loaded only when someone turns it on */
+const MP={seg:null,loading:null,ts:0,cv:null};
+const MP_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_MODEL='https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+function getSegmenter(){
+  if(MP.seg) return Promise.resolve(MP.seg);
+  if(!MP.loading) MP.loading=(async()=>{
+    const m=await import(MP_BASE+'/vision_bundle.mjs'); const fs=await m.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
+    const mk=d=>m.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:d},runningMode:'VIDEO',outputCategoryMask:false,outputConfidenceMasks:true});
+    try{ MP.seg=await mk('GPU'); }catch(e){ MP.seg=await mk('CPU'); }
+    return MP.seg; })().catch(e=>{ MP.loading=null; throw e; });
+  return MP.loading;
+}
+function ensureSeg(){
+  if(MP.seg||MP.loading) return; toast('Loading the people cutout (about 0.5 MB, once)…');
+  getSegmenter().then(()=>{ for(const L of RT.values()){ L._segFor=null; if(isVidOv(L)) L._img.video._fresh=true; } dirty=true; toast('People cutout ready.'); })
+    .catch(e=>{ console.warn('segmenter',e); toast('Could not load the people cutout. Check your connection and try again.'); });
+}
+function segLayer(L){
+  const I=L._img; if(!I||!MP.seg) return; const src=I.video||I.src; if(!src) return;
+  const s=Math.min(1,320/Math.max(I.w,I.h)); const c=MP.cv||(MP.cv=document.createElement('canvas'));
+  const w=Math.max(2,Math.round(I.w*s)), h=Math.max(2,Math.round(I.h*s)); if(c.width!==w) c.width=w; if(c.height!==h) c.height=h;
+  c.getContext('2d').drawImage(src,0,0,w,h); MP.ts=Math.max(MP.ts+1,performance.now());
+  try{ MP.seg.segmentForVideo(c,MP.ts,r=>{ const ms=r.confidenceMasks; if(!ms||!ms.length) return; const mk=ms[ms.length-1];
+    const f=mk.getAsFloat32Array(), mw=mk.width, mh=mk.height;
+    const sc=L._segC||(L._segC=document.createElement('canvas')); if(sc.width!==mw) sc.width=mw; if(sc.height!==mh) sc.height=mh;
+    const x=sc.getContext('2d'); const id=x.createImageData(mw,mh); const D=id.data;
+    for(let i=0;i<f.length;i++){ const q=f[i]*255; D[i*4]=q; D[i*4+1]=q; D[i*4+2]=q; D[i*4+3]=255; }
+    x.putImageData(id,0,0); if(L._seg) upload(L._seg.tex,sc); else L._seg={tex:mkTex(mw,mh,{src:sc})}; }); }
+  catch(e){ console.warn('segment',e); }
+  L._segFor=I; dirty=true;
+}
+/* still overlays only need one pass */
+function updSegImages(){ for(const L of S.layers){ if(L.type!=='image'||!L.cut||!L._img||L._img.video||L._segFor===L._img) continue; if(MP.seg) segLayer(L); else ensureSeg(); } }
+
+function ovControls(L){
+  let h=`<div class="subh">Cut out</div><div class="field"><div class="seg">${['Off','Keep people','Remove people'].map((m,i)=>`<button data-cut="${i}" class="${(L.cut|0)===i?'on':''}">${m}</button>`).join('')}</div></div>`;
+  if(L.cut&&!MP.seg) h+=`<p class="note">${MP.loading?'Loading the cutout model…':'The cutout model loads when you turn it on.'}</p>`;
+  if(!isVidOv(L)) return h;
+  const [a,b]=ovRange(L); const vb=S.doc.kind==='video';
+  h+=`<div class="subh">Video</div>
+    <div class="field"><div class="field-h"><span>Volume</span><output id="o-vol">${Math.round(L.vol*100)}%</output></div><input type="range" data-k="vol" min="0" max="1" step="0.01" value="${L.vol}"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="toggle"><input type="checkbox" data-k="mute"${L.mute?' checked':''}> Mute</label>
+    ${vb?`<button class="btn" data-act="ovhere" style="height:26px;font-size:12px" title="Start this clip where your video is now">Start at playhead</button>`:''}</div>
+    <p class="note">${vb?`Plays ${(+L.tStart).toFixed(1)}–${(L.tStart+b-a).toFixed(1)} s on your video, using ${a.toFixed(1)}–${b.toFixed(1)} s of the clip. Drag or trim it in the timeline under the image.`:`Loops ${a.toFixed(1)}–${b.toFixed(1)} s of the clip. Trim it in the timeline under the image.`}</p>`;
+  return h;
+}
+
+/* ---------- timeline strip: one bar per video overlay ---------- */
+const tlEl=$('#tl'); let tlDrag=null;
+function tlScale(){ const base=S.doc.kind==='video'?S.doc.img:null; if(base) return vidDur(base); let d=1; for(const L of S.layers) if(isVidOv(L)) d=Math.max(d,L._img.dur); return d; }
+function renderTimeline(){
+  const vids=S.layers.filter(isVidOv).reverse(); tlEl.hidden=!vids.length; if(!vids.length) return;
+  const D=tlScale(), vb=S.doc.kind==='video'; const pc=v=>(v/D*100)+'%';
+  $('#tlRuler').style.setProperty('--tick',(100/Math.max(1,Math.min(60,Math.round(D))))+'%');
+  $('#tlRows').innerHTML=vids.map(L=>{ const [a,b]=ovRange(L); const st=vb?L.tStart:a;
+    return `<div class="tl-row${L.id===S.sel?' sel':''}" data-tl="${L.id}"><span class="tl-name" title="${esc(L._img.name)}">${esc(L._img.name.toUpperCase())}</span>
+      <div class="tl-track"><span class="tl-ghost" style="left:${pc(st-a)};width:${pc(L._img.dur)}"></span>
+      <div class="tl-bar${vb?'':' nomove'}" data-tlbar="${L.id}" style="left:${pc(st)};width:${pc(b-a)}" title="${vb?'Drag to move. Drag the ends to trim.':'Drag the ends to trim.'}"><i class="tl-h l" data-trim="l"></i>${(b-a).toFixed(1)} S<i class="tl-h r" data-trim="r"></i></div></div></div>`; }).join('');
+  $('#tlHead').hidden=!vb; tlTick(true);
+}
+function tlTick(force){
+  if(tlEl.hidden) return; const base=S.doc.kind==='video'?S.doc.img:null; if(!base) return;
+  const now=performance.now(); if(!force&&now-(tlTick.t||0)<50) return; tlTick.t=now;
+  tlEl.style.setProperty('--x',clamp(base.currentTime/tlScale(),0,1)); $('#tlTime').textContent=base.currentTime.toFixed(1)+' S';
+}
+tlEl.addEventListener('pointerdown',e=>{
+  const D=tlScale(), vb=S.doc.kind==='video';
+  if(e.target.closest('#tlRuler')){ if(!vb) return; const r=$('#tlRuler').getBoundingClientRect(); tlDrag={scrub:true,r,D}; capture(tlEl,e); tlMove(e); return; }
+  const row=e.target.closest('[data-tl]'); if(!row) return; const L=RT.get(+row.dataset.tl); if(!L||!isVidOv(L)) return;
+  if(S.sel!==L.id){ S.sel=L.id; renderAll(); }
+  const bar=e.target.closest('[data-tlbar]'); if(!bar) return;
+  const trim=e.target.dataset.trim||null; if(!trim&&!vb) return;
+  e.preventDefault(); const r=row.querySelector('.tl-track').getBoundingClientRect();
+  tlDrag={L,trim,x0:e.clientX,pps:r.width/D,s0:L.tStart,a0:ovRange(L)[0],b0:ovRange(L)[1],D,vb}; capture(tlEl,e);
+});
+function tlMove(e){
+  const g=tlDrag; if(!g) return;
+  if(g.scrub){ const v=S.doc.img; v.currentTime=clamp((e.clientX-g.r.left)/g.r.width,0,.999)*g.D; tlTick(true); updVidPos(); return; }
+  const L=g.L, dt=(e.clientX-g.x0)/g.pps, dur=L._img.dur, snap=8/g.pps;
+  if(!g.trim){ let t=g.s0+dt; const ph=S.doc.img.currentTime; for(const p of [0,ph]) if(Math.abs(t-p)<snap) t=p;
+    L.tStart=Math.round(clamp(t,-(g.b0-g.a0)+.1,g.D-.1)*100)/100; }
+  else if(g.trim==='l'){ const a=clamp(g.a0+dt,0,g.b0-.1); L.tIn=Math.round(a*100)/100; if(g.vb) L.tStart=Math.round((g.s0+(L.tIn-g.a0))*100)/100; }
+  else { L.tOut=Math.round(clamp(g.b0+dt,g.a0+.1,dur)*100)/100; }
+  renderTimeline(); dirty=true;
+}
+tlEl.addEventListener('pointermove',tlMove);
+const tlEnd=()=>{ if(!tlDrag) return; const g=tlDrag; tlDrag=null; if(!g.scrub){ commit(); renderInspector(); } };
+tlEl.addEventListener('pointerup',tlEnd); tlEl.addEventListener('pointercancel',tlEnd);
+
 $('#file2').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   if(pendingImg){ const L=pendingImg; pendingImg=null; loadOverlay(L,f,()=>commit()); } else placeImage(f); });
 
@@ -1978,9 +2194,13 @@ $('#exVid').onclick=async()=>{
     const stream=cv.captureStream(30); const chunks=[];
     // a video file records once through with its sound (where the browser can capture it)
     const v=S.doc.kind==='video'?S.doc.img:null;
-    if(v){ v.pause(); await seekTo(v,0);
-      const vs=v.captureStream?v.captureStream():v.mozCaptureStream?v.mozCaptureStream():null;
-      if(vs&&!v.muted) vs.getAudioTracks().forEach(t=>stream.addTrack(t)); }
+    if(v){ v.pause(); await seekTo(v,0); }
+    for(const L of S.layers) L._t0=0; await ovAt(v?0:null,0);
+    // sound: the base (if Play sound is on) and every unmuted overlay, mixed into one track
+    const ovSound=S.layers.some(L=>isVidOv(L)&&L.on&&!L.mute&&L.vol>0);
+    if((v&&!v.muted)||ovSound){ GEST=true; const mt=await mixTrack(v);
+      if(mt) stream.addTrack(mt);
+      else if(v&&!v.muted){ const vs=v.captureStream?v.captureStream():v.mozCaptureStream?v.mozCaptureStream():null; if(vs) vs.getAudioTracks().forEach(t=>stream.addTrack(t)); } }
     const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(40e6,Math.round(C.W*C.H*30*0.3))});
     rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
     const stopped=new Promise(r=>rec.onstop=r);
@@ -1988,7 +2208,7 @@ $('#exVid').onclick=async()=>{
     if(v){ v.loop=false; await v.play().catch(()=>{}); }
     rec.start(200); const t0=performance.now();
     await new Promise(res2=>{ const tick=()=>{ const el=performance.now()-t0; if(el>=dur||(v&&v.ended)){ res2(); return; }
-      if(isMoving()) refreshSrc(C);
+      if(isMoving()) refreshSrc(C); syncOverlays(true);
       const ph=(el/1000/S.loop)%1; present(renderStack(C,ph,Math.floor(ph*S.steps)%S.steps),C.W,C.H);
       busy(true,`Recording ${(el/1000).toFixed(1)} / ${(dur/1000).toFixed(1)} s`,el/dur); requestAnimationFrame(tick); }; tick(); });
     rec.stop(); await stopped; stream.getVideoTracks().forEach(t=>t.stop());
@@ -2012,8 +2232,10 @@ $('#exGif').onclick=async()=>{
     // video: step through the clip from the current position; camera: grab live frames at the GIF rate
     const v=isMoving()?S.doc.img:null, t0=v?v.currentTime:0, wasPaused=v?v.paused:true;
     if(v&&S.doc.kind==='video') v.pause();
+    for(const L of S.layers) if(isVidOv(L)) L._t0=L._img.video.currentTime-ovRange(L)[0];
     for(let i=0;i<frames;i++){ const ph=i/frames;
       if(v){ if(S.doc.kind==='video') await seekTo(v,(t0+i/fps)%vidDur(v)); else await sleep(1000/fps); refreshSrc(C); }
+      await ovAt(S.doc.kind==='video'?v.currentTime:null,i/fps);
       raws.push(readTex(renderStack(C,ph,Math.floor(ph*S.steps)%S.steps),W,H)); if(i%2===0){ busy(true,`Rendering frame ${i+1} / ${frames}`,i/frames*.45); await nextFrame(); } }
     freeCtx(C); if(v&&S.doc.kind==='video'&&!wasPaused) v.play().catch(()=>{});
     busy(true,'Building palette…',.47); await nextFrame();
@@ -2084,12 +2306,13 @@ function updVidPos(){
 let vidScrub=false;
 $('#vidPos').addEventListener('input',e=>{ if(S.doc.kind!=='video') return; vidScrub=true; const v=S.doc.img; v.currentTime=+e.target.value; $('#vidOut').textContent=`${v.currentTime.toFixed(1)} s`; });
 $('#vidPos').addEventListener('change',()=>{ vidScrub=false; });
-$('#vidSound').addEventListener('change',e=>{ if(S.doc.kind!=='video') return; S.doc.img.muted=!e.target.checked; if(S.playing) S.doc.img.play().catch(()=>{}); });
+$('#vidSound').addEventListener('change',e=>{ if(S.doc.kind!=='video') return; S.doc.img.muted=!e.target.checked; if(S.doc.img._gain) S.doc.img._gain.gain.value=1; if(S.playing) S.doc.img.play().catch(()=>{}); });
 function frame(now){
   requestAnimationFrame(frame); const dt=Math.min(.1,(now-last)/1000); last=now;
   if(S.exporting||!PV) return;
   if(S.playing){ S.phase=(S.phase+dt/S.loop)%1; dirty=true; ft.push(dt); if(ft.length>60) ft.shift(); }
   if(isMoving()&&srcFresh()){ refreshSrc(PV); dirty=true; updVidPos(); }
+  syncOverlays(false); updSegImages(); tlTick();
   if(dirty){ dirty=false; const out=S.compare?PV.src:renderStack(PV,S.phase,curStep()); present(out,PV.W,PV.H); }
   if(now-lastTel>250){ lastTel=now; fps=ft.length?Math.round(ft.length/ft.reduce((a,b)=>a+b,0)):0; telemetry(); autoQuality(); }
 }
@@ -2166,7 +2389,9 @@ async function saveState(){
   if(restoring||!DB.ok) return;
   try{
     const layers=[]; for(const L of S.layers){ const o=ser(L); delete o.id;
-      o.img=L._img&&L._img.blob?{blob:L._img.blob,name:L._img.name}:null; o.mask=await maskBlob(L); layers.push(o); }
+      const big=L._img&&L._img.video&&L._img.blob.size>VIDEO_KEEP_MAX;
+      if(big&&!L._bigWarned){ L._bigWarned=true; toast(`${L._img.name} is too big to keep after a reload. Everything else still saves.`); }
+      o.img=L._img&&L._img.blob&&!big?{blob:L._img.blob,name:L._img.name}:null; o.mask=await maskBlob(L); layers.push(o); }
     const d=S.doc;
     await kv('put','state',{v:1,layers,sel:S.layers.findIndex(l=>l.id===S.sel),loop:S.loop,steps:S.steps,preset:S.activePreset||null,
       docMeta:{rot:d.rot,flip:d.flip,aspect:d.aspect}});  }catch(e){ saveFailed(e); }
@@ -2208,7 +2433,7 @@ const b64u={
 };
 const r3=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
 async function packStack(){
-  const l=S.layers.filter(L=>L.type!=='image').map(L=>{ const o=ser(L); delete o.id; delete o.maskOn; delete o.maskInv; delete o.lock;
+  const l=S.layers.filter(L=>L.type!=='image').map(L=>{ const o=ser(L); delete o.id; delete o.maskOn; delete o.maskInv; delete o.lock; ['tStart','tIn','tOut','vol','mute','cut'].forEach(k=>delete o[k]);
     o.p=o.p.map(r3); o.pt=o.pt.map(r3); o.vec=o.vec.map(r3); o.opacity=r3(o.opacity); if(!FXM[L.type].aux||FXM[L.type].aux!=='text') delete o.text; return o; });
   const json=JSON.stringify({v:1,l,loop:S.loop,steps:S.steps});
   if(window.CompressionStream){ try{ const s=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'z'+b64u.enc(new Uint8Array(await new Response(s).arrayBuffer())); }catch(e){} }
