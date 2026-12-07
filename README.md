@@ -19,7 +19,8 @@
 - **Chaos** builds a random stack. Lock the layers you like and Chaos keeps them. **Randomize** rerolls one layer.
 - **Export** a full resolution PNG or JPG, an MP4 or WebM recording, or a seamless GIF.
 - **Share** a link that carries your stack, so anyone can try it on their own photo.
-- **Autosave:** your photo or video, layers, masks and overlays survive a reload.
+- **Projects:** save your work by name (Ctrl/Cmd S) and reopen it another day. Each project keeps the photo or video, layers, painted masks and overlays. Download a `.voyager` project file to back it up or move it to another browser, and open it again by dropping it on the page.
+- **Autosave:** whatever is on screen survives a reload.
 - Works on phones: touch steering, two-finger zoom, and saving straight to Photos.
 
 ## Keys
@@ -35,6 +36,7 @@
 | \ (hold) | Show the original |
 | + / − / 0, Esc | Zoom in / out / fit. Pinch or Ctrl + scroll also zoom, except over an unlocked placed image, where they resize it. Cmd + scroll always zooms |
 | S / E | Share link / export |
+| Ctrl/Cmd S | Save the project |
 | Delete | Remove the selected layer or image |
 | Ctrl/Cmd Z, Shift Ctrl/Cmd Z | Undo, redo |
 

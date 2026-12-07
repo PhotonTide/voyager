@@ -70,6 +70,7 @@ button{cursor:pointer}
 .btn.gold:hover{background:var(--gold-hi)}
 .btn.on{border-color:var(--gold);color:var(--gold)}
 .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+@media (max-width:1440px){#bUndo .lbl,#bRedo .lbl,#bCompare .lbl{display:none}}
 @media (max-width:640px){.btn .lbl{display:none}.btn{padding:0 9px}.mark span{display:none}}
 
 /* stage */
@@ -220,6 +221,18 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
 .tile b{font:400 10.5px/1 var(--wide);letter-spacing:.16em;padding:9px 9px 3px}
 .tile small{color:var(--faint);font-size:11.5px;padding:0 9px 9px;line-height:1.3}
 .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pj-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pj-acts input{flex:1 1 180px;width:auto}
+.pj-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+.pj{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--raise);display:flex;flex-direction:column}
+.pj.cur{border-color:var(--gold)}
+.pj img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}
+.pj-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pj-b b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-b small{color:var(--faint);font-size:11.5px}
+.pj-b .row{margin-top:auto;padding-top:6px;gap:6px}
+.pj-b .btn{height:28px;padding:0 9px}
+.unsaved-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block}
 .ex-card{border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--raise)}
 .ex-card h3{margin:0;font:400 11px/1 var(--wide);letter-spacing:.2em}
 .ex-card p{margin:0;color:var(--muted);font-size:12.5px}
@@ -321,6 +334,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
     <div class="mark"><b>VOYAGER</b><span>glitch instrument</span></div>
     <button class="btn gold" id="bExport" title="Export (E)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="bOpen" title="Open photo or video (O)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 12.5V4h4l1.5 1.5H14v7z"/></svg><span class="lbl">Open</span></button>
+    <button class="btn" id="bProj" title="Projects: save and reopen your work (Ctrl/Cmd S saves)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 2.5h8.5l2.5 2.5v8.5h-11z"/><path d="M5 2.5v3.5h5V2.5M5 13.5V9.5h6v4"/></svg><span class="lbl">Projects</span><span class="unsaved-dot" id="projDot" hidden title="Unsaved changes"></span></button>
     <button class="btn" id="bCam" title="Use your camera (V)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4.5" width="9" height="8" rx="1"/><path d="m10.5 7.5 4-2.5v7l-4-2.5"/></svg><span class="lbl">Camera</span></button>
     <button class="btn" id="bPlace" title="Place an image or video on top (P)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4.5" width="9" height="9"/><rect x="5.5" y="1.5" width="9" height="9" fill="var(--panel)"/></svg><span class="lbl">Place image</span></button>
     <button class="btn" id="bUndo" title="Undo (Ctrl/Cmd Z)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 3 2 6l3 3M2.5 6H10a4 4 0 0 1 0 8H7"/></svg><span class="lbl">Undo</span></button>
@@ -360,6 +374,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
           </div>
           <p class="start-drop">or drop or paste a file anywhere</p>
           <button class="start-sample" id="sSample">Try it with the sample image</button>
+          <button class="start-sample" id="sProj">Open a saved project</button>
         </div>
       </div>
       <div class="drop" id="drop" hidden>DROP TO PLACE ON TOP</div>
@@ -399,7 +414,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
       </div>
       <div class="row" id="camCtl" hidden style="margin-top:12px"><button class="btn gold" id="bSnap">Take photo</button><button class="btn" id="bCamSwitch">Switch camera</button><button class="btn" id="bCamStop">Stop camera</button></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="bReset">Start over</button></div>
-      <p class="note" id="saveNote">Your work saves in this browser automatically.</p>
+      <p class="note" id="saveNote">Your work saves in this browser automatically. Use Projects to keep several pieces and come back to them.</p>
     </details>
     <details class="sec" id="stackSec">
       <summary class="sec-h"><h2>My stacks</h2></summary>
@@ -408,7 +423,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
       <p class="note">Saved in this browser. Painted masks and overlay photos are not included.</p>
     </details>
     <section class="sec">
-      <p class="note keys">Keys: Space freeze · O open · V camera · P place image · A add effect · R chaos · Shift R randomize layer · L lock layer or placed image · Delete removes the selected image or layer · T steer · B paint · X erase · \ hold original · + − 0 zoom (Esc fits) · S share link · E export · Right-click or G hides the crosshair. Pinch or Ctrl + scroll to zoom (over an unlocked placed image this resizes it; Cmd + scroll always zooms), scroll or middle-drag to pan.</p>
+      <p class="note keys">Keys: Space freeze · O open · V camera · P place image · A add effect · R chaos · Shift R randomize layer · L lock layer or placed image · Delete removes the selected image or layer · T steer · B paint · X erase · \ hold original · + − 0 zoom (Esc fits) · S share link · E export · Ctrl/Cmd S save project · Right-click or G hides the crosshair. Pinch or Ctrl + scroll to zoom (over an unlocked placed image this resizes it; Cmd + scroll always zooms), scroll or middle-drag to pan.</p>
       <p class="note touch-keys">Drag to steer. Two fingers zoom and move the view. With an unlocked placed image selected, two fingers resize and turn it instead; lock it to zoom over it.</p>
     </section>
   </aside>
@@ -418,6 +433,19 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
   <div class="sheet-card" role="dialog" aria-label="Add effect">
     <div class="sheet-top"><h2>Add effect</h2><div class="tabs" id="libTabs"></div><button class="btn" data-close>Close</button></div>
     <div class="sheet-body"><div class="lib" id="lib"></div></div>
+  </div>
+</div>
+
+<div class="sheet" id="projSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Projects">
+    <div class="sheet-top"><h2>Projects</h2><button class="btn" data-close>Close</button></div>
+    <div class="sheet-body">
+      <div class="pj-acts"><input type="text" id="projName" maxlength="60" placeholder="Name this project"><button class="btn gold" id="projSave">Save</button><button class="btn" id="projSaveNew">Save as new</button></div>
+      <div class="pj-acts" style="margin-top:8px"><button class="btn" id="projDown">Download project file</button><button class="btn" id="projOpenFile">Open project file</button></div>
+      <p class="note" id="projNote">Projects keep your photo or video, layers, masks and overlays in this browser. Clearing site data deletes them, so download a project file to keep a copy you can open anywhere.</p>
+      <div class="pj-list" id="projList"></div>
+      <p class="note" id="projUse"></p>
+    </div>
   </div>
 </div>
 
@@ -454,6 +482,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
 
 <input type="file" id="file" accept="image/*,video/*" hidden>
 <input type="file" id="file2" accept="image/*,video/*" hidden>
+<input type="file" id="fileProj" hidden>
 <div class="toast" id="toast" hidden></div>
 <script>
 "use strict";
@@ -1497,7 +1526,7 @@ function restore(h){
 }
 function undo(){ if(HIST.i>0){ HIST.i--; restore(HIST.s[HIST.i]); scheduleSave(); } updUndo(); }
 function redo(){ if(HIST.i<HIST.s.length-1){ HIST.i++; restore(HIST.s[HIST.i]); scheduleSave(); } updUndo(); }
-function updUndo(){ $('#bUndo').disabled=HIST.i<=0; $('#bRedo').disabled=HIST.i>=HIST.s.length-1; }
+function updUndo(){ $('#bUndo').disabled=HIST.i<=0; $('#bRedo').disabled=HIST.i>=HIST.s.length-1; updProjDot(); }
 
 /* ---------- stacks ---------- */
 function applyStack(stack,name){
@@ -1864,7 +1893,7 @@ function placeImage(f){
       toast(S.doc.kind==='video'?`Video placed at ${L.tStart.toFixed(1)} s. Drag its bar in the timeline to move or trim it.`:'Video placed. It loops on top; trim it in the timeline under the image.'); return; } let k=0; while(S.layers[k]&&S.layers[k].type==='image') k++; S.layers.splice(k,0,L); S.sel=L.id; S.activePreset=null; setTool('touch'); commit(); renderAll(); dirty=true;
     toast(S.layers.length>1?'Placed on your photo, under your effects so they glitch it too. Drag to move, scroll or pinch to resize, then lock it under Overlays.':'Placed on your photo. Drag to move, scroll or pinch to resize.'); });
 }
-function incoming(f){ if(!f) return; if(S.doc.kind==='sample') loadFile(f); else placeImage(f); }
+function incoming(f){ if(!f) return; if(isProjFile(f)){ openProjectFile(f); return; } if(S.doc.kind==='sample') loadFile(f); else placeImage(f); }
 /* ---------- video overlays: timing on the base timeline, sound, colour key and people cutout ---------- */
 const isVidOv=L=>!!(L&&L._img&&L._img.video);
 /* trimmed part of the clip, in clip seconds */
@@ -2098,25 +2127,28 @@ $('#bPlay').onclick=()=>{ S.playing=!S.playing; updPlay(); dirty=true;
 const cmpOn=()=>{ S.compare=true; dirty=true; }, cmpOff=()=>{ if(S.compare){ S.compare=false; dirty=true; } };
 $('#bCompare').addEventListener('pointerdown',cmpOn); ['pointerup','pointerleave','pointercancel'].forEach(t=>$('#bCompare').addEventListener(t,cmpOff));
 $('#bAdd').onclick=openLib; $('#bExport').onclick=openExport;
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ if(!S.exporting) b.closest('.sheet').hidden=true; });
-document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{ if(e.target===s&&!S.exporting) s.hidden=true; }));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ if(!S.exporting&&!PROJ.busy) b.closest('.sheet').hidden=true; });
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{ if(e.target===s&&!S.exporting&&!PROJ.busy) s.hidden=true; }));
 
 /* drag + drop + paste */
 let dragDepth=0;
-window.addEventListener('dragenter',e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){ dragDepth++; $('#drop').textContent=S.doc.kind==='sample'?'DROP PHOTO OR VIDEO':'DROP AN IMAGE TO PLACE IT ON TOP · A VIDEO REPLACES THE BASE'; $('#drop').hidden=false; } });
+window.addEventListener('dragenter',e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){ dragDepth++; $('#drop').textContent=S.doc.kind==='sample'?'DROP PHOTO, VIDEO OR PROJECT':'DROP AN IMAGE OR VIDEO TO PLACE IT ON TOP'; $('#drop').hidden=false; } });
 window.addEventListener('dragleave',()=>{ dragDepth=Math.max(0,dragDepth-1); if(!dragDepth) $('#drop').hidden=true; });
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{ e.preventDefault(); dragDepth=0; $('#drop').hidden=true; const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) incoming(f); });
 window.addEventListener('paste',e=>{ const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/')); if(it) incoming(it.getAsFile()); });
 
 /* keys */
+// Ctrl/Cmd S saves the project from anywhere, including text fields, instead of the browser's "save page"
+window.addEventListener('keydown',e=>{ if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){ e.preventDefault(); e.stopImmediatePropagation(); if(!S.exporting) quickSaveProject(); } },true);
 window.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase(); if(tag==='input'&&e.target.type!=='range'&&e.target.type!=='checkbox'||tag==='textarea'||tag==='select') return;
   const mod=e.metaKey||e.ctrlKey; const k=e.key.toLowerCase();
-  if(mod&&k==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }  if(mod) return;
+  if(mod&&k==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
+  if(mod) return;
   // let focused buttons and rows handle Enter and Space themselves
   if((k===' '||k==='enter')&&e.target.closest&&e.target.closest('button,[role=button],li[tabindex],a,summary')) return;
-  if(!$('#libSheet').hidden||!$('#exSheet').hidden){ if(k==='escape'&&!S.exporting){ $('#libSheet').hidden=true; $('#exSheet').hidden=true; } return; }
+  if(!$('#libSheet').hidden||!$('#exSheet').hidden||!$('#projSheet').hidden){ if(k==='escape'&&!S.exporting&&!PROJ.busy){ $('#libSheet').hidden=true; $('#exSheet').hidden=true; $('#projSheet').hidden=true; } return; }
   if(k==='escape'&&S.view.z>1){ setView(1,0,0); return; }
   if(!$('#start').hidden){ if(k==='o') $('#file').click(); else if(k==='v') startCamera(); return; }
   if(k===' '){ e.preventDefault(); $('#bPlay').click(); }
@@ -2411,20 +2443,30 @@ function maskBlob(L){ const m=L._mask; if(!m||!m.painted) return Promise.resolve
   if(m.blobVer===m.ver) return Promise.resolve(m.blob);
   return new Promise(r=>m.c.toBlob(b=>{ m.blob=b; m.blobVer=m.ver; r(b); },'image/png')); }
 function scheduleSave(){ if(restoring) return; clearTimeout(saveT); saveT=setTimeout(saveState,700); }
+/* the layers, masks and overlays as plain data plus blobs. full=true (projects) keeps big overlay videos too. */
+async function captureState(full){
+  const layers=[]; for(const L of S.layers){ const o=ser(L); delete o.id;
+    const big=!full&&L._img&&L._img.video&&L._img.blob.size>VIDEO_KEEP_MAX;
+    if(big&&!L._bigWarned){ L._bigWarned=true; toast(`${L._img.name} is too big to keep after a reload. Everything else still saves.`); }
+    o.img=L._img&&L._img.blob&&!big?{blob:L._img.blob,name:L._img.name}:null; o.mask=await maskBlob(L); layers.push(o); }
+  const d=S.doc;
+  return {v:1,layers,sel:S.layers.findIndex(l=>l.id===S.sel),loop:S.loop,steps:S.steps,preset:S.activePreset||null,
+    docMeta:{rot:d.rot,flip:d.flip,aspect:d.aspect}};
+}
 async function saveState(){
   if(restoring||!DB.ok) return;
-  try{
-    const layers=[]; for(const L of S.layers){ const o=ser(L); delete o.id;
-      const big=L._img&&L._img.video&&L._img.blob.size>VIDEO_KEEP_MAX;
-      if(big&&!L._bigWarned){ L._bigWarned=true; toast(`${L._img.name} is too big to keep after a reload. Everything else still saves.`); }
-      o.img=L._img&&L._img.blob&&!big?{blob:L._img.blob,name:L._img.name}:null; o.mask=await maskBlob(L); layers.push(o); }
-    const d=S.doc;
-    await kv('put','state',{v:1,layers,sel:S.layers.findIndex(l=>l.id===S.sel),loop:S.loop,steps:S.steps,preset:S.activePreset||null,
-      docMeta:{rot:d.rot,flip:d.flip,aspect:d.aspect}});  }catch(e){ saveFailed(e); }
+  try{ const st=await captureState(false); st.proj={id:PROJ.id,name:PROJ.name,clean:!projDirty()};
+    await kv('put','state',st); }catch(e){ saveFailed(e); }
 }
 async function restoreSaved(){
   let st,doc; try{ [st,doc]=await Promise.all([kv('get','state'),kv('get','doc')]); }catch(e){ DB.ok=false; return false; }
   if(!st&&!doc) return false;
+  await applySaved(st,doc);
+  if(st&&st.proj&&typeof st.proj==='object'){ PROJ.id=typeof st.proj.id==='string'?st.proj.id:null; PROJ.name=String(st.proj.name||'').slice(0,60); PROJ.bootClean=!!st.proj.clean&&!!PROJ.id; }
+  return true;
+}
+/* put a saved document and layer state on screen (autosave and projects share this) */
+async function applySaved(st,doc){
   restoring=true;
   try{
     let loaded=false;
@@ -2441,16 +2483,179 @@ async function restoreSaved(){
       S.activePreset=PRESETS.some(p=>p.name===st.preset)?st.preset:null;
     }
   }finally{ restoring=false; }
-  return true;
 }
 function syncMotion(){ $('#loopLen').value=S.loop; $('#loopOut').textContent=S.loop.toFixed(1)+' s'; $('#steps').value=S.steps; $('#stepsOut').textContent=S.steps; }
 async function startOver(){
-  if(!confirm('Start over? This clears your photo, layers and painted masks from this browser. Saved stacks stay.')) return;
+  if(!confirm('Start over? This clears your current photo, layers and painted masks. Saved projects and stacks stay.')) return;
   try{ await kv('del','state'); await kv('del','doc'); }catch(e){}
+  PROJ.id=null; PROJ.name=''; PROJ.key=null;
   setDocImage(makeSample(),'sample'); applyStack(PRESETS[0].stack,PRESETS[0].name); showStart();
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&saveT){ clearTimeout(saveT); saveState(); } });
 window.addEventListener('beforeunload',e=>{ if(S.exporting||(!DB.ok&&HIST.s.length>1)){ e.preventDefault(); e.returnValue=''; } });
+
+/* ---------- projects: named saves in this browser, and .voyager project files ----------
+   A project is the same data as autosave (the document blob + layer state), stored under its own key.
+   File format: "VOYPROJ1", uint32 LE JSON length, JSON (blobs replaced by {$b:i}), then the blobs in order. */
+const PROJ={id:null,name:'',key:null,busy:false,bootClean:false};
+const PROJ_MAGIC='VOYPROJ1', PROJ_MAX_LAYERS=64, PROJ_MAX_BLOBS=256;
+const curKey=()=>HIST.i>=0&&HIST.s[HIST.i]?HIST.s[HIST.i].key:null;
+function projDirty(){ return !PROJ.key||curKey()!==PROJ.key; }
+/* worth asking before replacing it: anything beyond the untouched sample */
+function hasWork(){ return S.doc.kind!=='sample'||HIST.i>0; }
+function updProjDot(){ const d=$('#projDot'); if(d) d.hidden=!(PROJ.id&&projDirty()); }
+const projName=()=>(PROJ.name||(S.doc.kind==='sample'?'Untitled':S.doc.name)||'Untitled').slice(0,60);
+const safeFile=n=>(String(n).replace(/[^\w\- .()]+/g,'_').trim()||'project').slice(0,60);
+const fmtSize=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const fmtDate=t=>{ try{ return new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}); }catch(e){ return ''; } };
+async function projIndex(){ try{ const a=await kv('get','projects'); return Array.isArray(a)?a.filter(p=>p&&typeof p.id==='string'):[]; }catch(e){ return []; } }
+function projThumb(){ try{ const c=document.createElement('canvas'); const w=320,h=Math.max(1,Math.round(w*cv.height/cv.width)); c.width=w; c.height=h;
+  c.getContext('2d').drawImage(cv,0,0,w,h); return c.toDataURL('image/jpeg',.72); }catch(e){ return ''; } }
+/* everything needed to bring the work back. Throws a message when it can't be saved. */
+async function captureProject(){
+  const d=S.doc;
+  if(d.kind==='camera'){ const e=new Error('Take a photo first: a live camera can\'t be saved in a project.'); e.user=true; throw e; }
+  const doc=d.kind==='sample'||!d.blob?null:{blob:d.blob,kind:d.kind,name:d.name,rot:d.rot,flip:d.flip,aspect:d.aspect};
+  const state=await captureState(true);
+  const blobs=new Set(); if(doc) blobs.add(doc.blob); state.layers.forEach(l=>{ if(l.img) blobs.add(l.img.blob); if(l.mask) blobs.add(l.mask); });
+  let size=0; blobs.forEach(b=>size+=b.size);
+  return {doc,state,size};
+}
+async function saveProject(asNew){
+  if(PROJ.busy) return; if(S.exporting){ toast('Wait for the export to finish.'); return; }
+  if(!DB.ok){ toast('This browser is not keeping data. Download a project file instead.'); return; }
+  const name=($('#projName').value.trim()||projName()).slice(0,60);
+  PROJ.busy=true; setProjBusy(true);
+  try{
+    const {doc,state,size}=await captureProject();
+    const id=!asNew&&PROJ.id?PROJ.id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const keyNow=curKey();
+    try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+    await kv('put','proj:'+id,{v:1,doc,state});
+    const list=await projIndex(); const entry={id,name,saved:Date.now(),size,thumb:projThumb(),kind:doc?doc.kind:'sample'};
+    const i=list.findIndex(p=>p.id===id); if(i>=0) list[i]=entry; else list.unshift(entry);
+    await kv('put','projects',list);
+    PROJ.id=id; PROJ.name=name; PROJ.key=keyNow; updProjDot(); saveState(); toast('Saved project “'+name+'”');
+  }catch(e){ console.warn('project save',e);
+    const quota=e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''));
+    toast(quota?'Not enough space in this browser for this project. Download a project file instead.':e&&e.user?e.message:'Could not save the project. Try downloading a project file instead.'); }
+  finally{ PROJ.busy=false; setProjBusy(false); if(!$('#projSheet').hidden) renderProjects(); }
+}
+function quickSaveProject(){ if(PROJ.id){ $('#projName').value=PROJ.name; saveProject(false); } else openProjects(true); }
+function setProjBusy(b){ ['#projSave','#projSaveNew','#projDown','#projOpenFile'].forEach(id=>$(id).disabled=b); document.querySelectorAll('#projList button').forEach(x=>x.disabled=b); }
+async function openProjects(focusName){
+  $('#projSheet').hidden=false; $('#projName').value=projName(); await renderProjects();
+  if(focusName&&!COARSE){ const n=$('#projName'); n.focus(); n.select(); }
+}
+async function renderProjects(){
+  const list=await projIndex(); const box=$('#projList');
+  $('#projSave').textContent=PROJ.id?'Save':'Save project'; $('#projSaveNew').hidden=!PROJ.id;
+  if(!DB.ok){ box.innerHTML='<p class="note">This browser is not keeping data (private browsing can do this). You can still download and open project files.</p>'; return; }
+  box.innerHTML=list.length?list.map(p=>`<div class="pj${p.id===PROJ.id?' cur':''}">
+    ${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb||'')?`<img src="${p.thumb}" alt="">`:'<img alt="">'}
+    <div class="pj-b"><b title="${esc(p.name)}">${esc(p.name)}</b><small>${esc(fmtDate(p.saved))} · ${fmtSize(+p.size||0)}${p.id===PROJ.id?' · open now':''}</small>
+    <div class="row"><button class="btn gold" data-popen="${esc(p.id)}">Open</button><button class="btn" data-pdown="${esc(p.id)}" title="Download as a project file">Download</button><button class="btn" data-pdel="${esc(p.id)}">Delete</button></div></div></div>`).join('')
+    :'<p class="note">No saved projects yet. Name your work above and press Save.</p>';
+  if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{ const n=$('#projUse'); if(n&&e&&e.quota) n.textContent=`This browser is using ${fmtSize(e.usage||0)} of about ${fmtSize(e.quota)} it allows.`; }).catch(()=>{});
+}
+function confirmReplace(what){ return !hasWork()||!projDirty()||confirm(`Open ${what}? Your current work has changes that are not saved as a project. They will be replaced (autosave keeps only what is on screen).`); }
+/* checks data that came from storage or a file before it reaches the app */
+function cleanProject(o){
+  if(!o||typeof o!=='object') throw new Error('bad');
+  let doc=o.doc; const st=o.state;
+  if(doc){ if(!(doc.blob instanceof Blob)||!['image','video'].includes(doc.kind)) doc=null;
+    else doc={blob:doc.blob,kind:doc.kind,name:String(doc.name||'photo').slice(0,80),rot:(doc.rot|0)&3,flip:!!doc.flip,aspect:doc.aspect in ASPECTS?doc.aspect:'orig'}; }
+  if(!st||typeof st!=='object'||!Array.isArray(st.layers)||st.layers.length>PROJ_MAX_LAYERS) throw new Error('bad');
+  st.layers=st.layers.filter(l=>l&&typeof l==='object').map(l=>{
+    if(l.img&&!(l.img.blob instanceof Blob&&/^(image|video)\//.test(l.img.blob.type||''))) l.img=null;
+    if(l.img) l.img={blob:l.img.blob,name:String(l.img.name||'image').slice(0,80)};
+    if(l.mask&&!(l.mask instanceof Blob)) l.mask=null; return l; });
+  if(doc&&st.docMeta&&typeof st.docMeta==='object') st.docMeta={rot:(st.docMeta.rot|0)&3,flip:!!st.docMeta.flip,aspect:st.docMeta.aspect in ASPECTS?st.docMeta.aspect:'orig'}; else delete st.docMeta;
+  return {doc,state:st};
+}
+async function openProjectData(data,id,name){
+  const {doc,state}=cleanProject(data);
+  PROJ.busy=true; setProjBusy(true);
+  try{
+    S.layers=[]; await applySaved(state,doc);
+    // overlay clips of the replaced work stop and free their video
+    for(const L of RT.values()) if(!S.layers.includes(L)&&L._img) dropOverlay(L);
+    HIST.s=[]; HIST.i=-1; restoring=true; commit(); restoring=false;
+    PROJ.id=id; PROJ.name=String(name||'Untitled').slice(0,60); PROJ.key=id?curKey():null;
+    setView(1,0,0); hideStart(); renderAll(); dirty=true; await saveDoc(); await saveState();
+    $('#projSheet').hidden=true;
+    if(doc&&S.doc.kind==='sample') toast('The photo or video in “'+PROJ.name+'” could not be opened in this browser. The layers are back.');
+    else toast(id?'Opened “'+PROJ.name+'”':'Opened “'+PROJ.name+'”. Press Save in Projects to keep it in this browser.');
+  }finally{ PROJ.busy=false; setProjBusy(false); }
+}
+async function openSavedProject(id){
+  if(PROJ.busy||S.exporting) return;
+  const list=await projIndex(); const e=list.find(p=>p.id===id); if(!e) return;
+  if(!confirmReplace('“'+e.name+'”')) return;
+  let data; try{ data=await kv('get','proj:'+id); }catch(err){ toast('Could not read that project from this browser.'); return; }
+  if(!data){ toast('That project is missing from this browser storage.'); return; }
+  try{ await openProjectData(data,id,e.name); }catch(err){ console.warn(err); toast('That project could not be opened.'); }
+}
+async function deleteProject(id){
+  const list=await projIndex(); const e=list.find(p=>p.id===id); if(!e) return;
+  if(!confirm(`Delete the project “${e.name}”? This removes it from this browser and cannot be undone. What is on screen now stays.`)) return;
+  try{ await kv('del','proj:'+id); await kv('put','projects',list.filter(p=>p.id!==id)); }catch(err){ toast('Could not delete it.'); return; }
+  if(PROJ.id===id){ PROJ.id=null; PROJ.key=null; updProjDot(); saveState(); }
+  renderProjects(); toast('Deleted “'+e.name+'”');
+}
+/* ---- project files ---- */
+function packProject(doc,state,name){
+  const blobs=[], idx=new Map();
+  const walk=v=>{ if(v instanceof Blob){ if(!idx.has(v)){ idx.set(v,blobs.length); blobs.push(v); } return {$b:idx.get(v)}; }
+    if(Array.isArray(v)) return v.map(walk);
+    if(v&&typeof v==='object'){ const o={}; for(const k in v) o[k]=walk(v[k]); return o; } return v; };
+  const head={app:'voyager',v:1,name,saved:Date.now(),doc:walk(doc),state:walk(state),blobs:blobs.map(b=>({type:b.type||'',size:b.size}))};
+  const json=new TextEncoder().encode(JSON.stringify(head)); const len=new Uint8Array(4); new DataView(len.buffer).setUint32(0,json.length,true);
+  return new Blob([PROJ_MAGIC,len,json,...blobs],{type:'application/octet-stream'});
+}
+async function unpackProject(f){
+  const bad=()=>new Error('not a VOYAGER project file');
+  if(f.size<12) throw bad();
+  const h=new Uint8Array(await f.slice(0,12).arrayBuffer());
+  if(new TextDecoder().decode(h.subarray(0,8))!==PROJ_MAGIC) throw bad();
+  const n=new DataView(h.buffer).getUint32(8,true); if(n<2||n>32e6||12+n>f.size) throw bad();
+  const head=JSON.parse(await f.slice(12,12+n).text());
+  if(!head||head.app!=='voyager'||!Array.isArray(head.blobs)||head.blobs.length>PROJ_MAX_BLOBS) throw bad();
+  let off=12+n; const blobs=head.blobs.map(b=>{ const size=Number(b&&b.size); if(!Number.isSafeInteger(size)||size<0||off+size>f.size) throw bad();
+    const type=typeof b.type==='string'&&/^(image|video)\/[\w.+-]+$/.test(b.type)?b.type:''; const out=f.slice(off,off+size,type); off+=size; return out; });
+  const walk=v=>{ if(Array.isArray(v)) return v.map(walk);
+    if(v&&typeof v==='object'){ if('$b' in v){ const b=blobs[v.$b]; if(!Number.isInteger(v.$b)||!b) throw bad(); return b; }
+      const o={}; for(const k in v){ if(k==='__proto__'||k==='constructor'||k==='prototype') continue; o[k]=walk(v[k]); } return o; } return v; };
+  return {name:typeof head.name==='string'?head.name.slice(0,60):fileName(f),data:{doc:walk(head.doc),state:walk(head.state)}};
+}
+const isProjFile=f=>!!f&&/\.voyager$/i.test(f.name||'');
+async function downloadProject(id){
+  if(PROJ.busy) return; PROJ.busy=true; setProjBusy(true);
+  try{ let doc,state,name;
+    if(id){ const data=await kv('get','proj:'+id); const e=(await projIndex()).find(p=>p.id===id); if(!data) throw new Error('missing'); ({doc,state}=cleanProject(data)); name=e?e.name:'project'; }
+    else { ({doc,state}=await captureProject()); name=($('#projName').value.trim()||projName()); }
+    const blob=packProject(doc,state,name); const fn=safeFile(name)+'.voyager';
+    if(COARSE) download(blob,fn); else await saveFile(blob,fn);
+  }catch(e){ console.warn(e); toast(e&&e.user?e.message:'Could not make the project file.'); }
+  finally{ PROJ.busy=false; setProjBusy(false); }
+}
+async function openProjectFile(f){
+  if(PROJ.busy||S.exporting) return;
+  let p; try{ p=await unpackProject(f); }catch(e){ console.warn(e); toast('That is not a VOYAGER project file, or it is damaged.'); return; }
+  if(!confirmReplace('“'+p.name+'”')) return;
+  try{ await openProjectData(p.data,null,p.name); }
+  catch(e){ console.warn(e); toast('That project file could not be opened.'); }
+}
+$('#bProj').onclick=()=>openProjects(false);
+$('#sProj').onclick=()=>openProjects(false);
+$('#projSave').onclick=()=>saveProject(false);
+$('#projSaveNew').onclick=()=>saveProject(true);
+$('#projName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveProject(false); } else if(e.key==='Escape'&&!PROJ.busy) $('#projSheet').hidden=true; });
+$('#projDown').onclick=()=>downloadProject(null);
+$('#projOpenFile').onclick=()=>$('#fileProj').click();
+$('#fileProj').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) openProjectFile(f); });
+$('#projList').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||PROJ.busy) return;
+  if(b.dataset.popen) openSavedProject(b.dataset.popen); else if(b.dataset.pdown) downloadProject(b.dataset.pdown); else if(b.dataset.pdel) deleteProject(b.dataset.pdel); });
 
 /* ---------- share links: the stack (not the photo) packed into the URL hash ---------- */
 const b64u={
@@ -2516,7 +2721,8 @@ $('#bShare').onclick=shareStack;
   // first visit: ask for a photo instead of dropping people onto the sample
   if(!resumed&&!shared) showStart(); else hideStart();
   if(resumed&&S.doc.kind!=='sample') toast('Welcome back. Your last session is restored.');
-  restoring=true; HIST.s=[]; HIST.i=-1; commit(); restoring=false; renderAll(); setTool('touch');
+  restoring=true; HIST.s=[]; HIST.i=-1; commit(); restoring=false;
+  if(PROJ.bootClean) PROJ.key=HIST.s[HIST.i].key; renderAll(); setTool('touch');
   requestAnimationFrame(frame);
 })();
 </script>
