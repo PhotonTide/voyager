@@ -25,6 +25,8 @@
 <meta name="twitter:title" content="VOYAGER · glitch instrument">
 <meta name="twitter:description" content="Glitch photos, video and your camera in the browser. 40+ live effects, looping video and GIF export.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23e2b24c' stroke-width='2.4'/%3E%3Cpath d='M3 13h12M17 19h12' stroke='%23ff4a5c' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
@@ -441,8 +443,8 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
     <div class="sheet-top"><h2>Projects</h2><button class="btn" data-close>Close</button></div>
     <div class="sheet-body">
       <div class="pj-acts"><input type="text" id="projName" maxlength="60" placeholder="Name this project"><button class="btn gold" id="projSave">Save</button><button class="btn" id="projSaveNew">Save as new</button></div>
-      <div class="pj-acts" style="margin-top:8px"><button class="btn" id="projDown">Download project file</button><button class="btn" id="projOpenFile">Open project file</button></div>
-      <p class="note" id="projNote">Projects keep your photo or video, layers, masks and overlays in this browser. Clearing site data deletes them, so download a project file to keep a copy you can open anywhere.</p>
+      <div class="pj-acts" style="margin-top:8px"><button class="btn" id="projDown">Download project file</button><button class="btn" id="projOpenFile">Open project file</button><button class="btn" id="projInstall" hidden>Install VOYAGER as an app</button></div>
+      <p class="note" id="projNote">Projects keep your photo or video, layers, masks and overlays in this browser. Clearing site data deletes them, so download a project file to keep a copy. A .voyager file opens in VOYAGER, not from Finder or Explorer: press Open project file, or drop it on this page.<span id="projAppNote"></span></p>
       <div class="pj-list" id="projList"></div>
       <p class="note" id="projUse"></p>
     </div>
@@ -480,7 +482,7 @@ textarea{height:auto;min-height:52px;padding:6px 8px;resize:vertical;font:inheri
   </div>
 </div>
 
-<input type="file" id="file" accept="image/*,video/*" hidden>
+<input type="file" id="file" accept="image/*,video/*,.voyager" hidden>
 <input type="file" id="file2" accept="image/*,video/*" hidden>
 <input type="file" id="fileProj" hidden>
 <div class="toast" id="toast" hidden></div>
@@ -2120,7 +2122,7 @@ $('#imgs').addEventListener('click',e=>{
   if(t.dataset.base){ toast('This is your base photo. Use Replace to swap it, or Crop, Rotate and Flip under Image.'); }
 });
 $('#bRemoveImg').addEventListener('click',()=>{ const L=selLayer(); if(L&&L.type==='image') deleteLayer(L); });
-$('#file').addEventListener('change',e=>{ loadFile(e.target.files[0]); e.target.value=''; });
+$('#file').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(isProjFile(f)) openProjectFile(f); else loadFile(f); });
 $('#bUndo').onclick=undo; $('#bRedo').onclick=redo; $('#bChaos').onclick=chaos;
 $('#bPlay').onclick=()=>{ S.playing=!S.playing; updPlay(); dirty=true;
   if(S.doc.kind==='video'){ if(S.playing) S.doc.img.play().catch(()=>{}); else S.doc.img.pause(); } };
@@ -2636,6 +2638,7 @@ async function downloadProject(id){
     else { ({doc,state}=await captureProject()); name=($('#projName').value.trim()||projName()); }
     const blob=packProject(doc,state,name); const fn=safeFile(name)+'.voyager';
     if(COARSE) download(blob,fn); else await saveFile(blob,fn);
+    setTimeout(()=>toast(`Saved ${fn}. To open it later, drop it on VOYAGER or use Open project file.`),60);
   }catch(e){ console.warn(e); toast(e&&e.user?e.message:'Could not make the project file.'); }
   finally{ PROJ.busy=false; setProjBusy(false); }
 }
@@ -2656,6 +2659,17 @@ $('#projOpenFile').onclick=()=>$('#fileProj').click();
 $('#fileProj').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) openProjectFile(f); });
 $('#projList').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||PROJ.busy) return;
   if(b.dataset.popen) openSavedProject(b.dataset.popen); else if(b.dataset.pdown) downloadProject(b.dataset.pdown); else if(b.dataset.pdel) deleteProject(b.dataset.pdel); });
+
+/* installed app (Chrome, Edge): double-clicking a .voyager file opens it here */
+let installEvt=null; let bootDone; const BOOTED=new Promise(r=>bootDone=r);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches;
+function updInstallUI(){ $('#projInstall').hidden=!installEvt;
+  $('#projAppNote').textContent=standalone()&&'launchQueue' in window?' In this installed app you can also double-click .voyager files.':installEvt?' Install VOYAGER as an app and .voyager files open with a double-click.':''; }
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; updInstallUI(); });
+window.addEventListener('appinstalled',()=>{ installEvt=null; updInstallUI(); toast('VOYAGER is installed. Double-click a .voyager file to open it in the app.'); });
+$('#projInstall').onclick=async()=>{ const e=installEvt; if(!e) return; installEvt=null; try{ await e.prompt(); await e.userChoice; }catch(err){} updInstallUI(); };
+if('launchQueue' in window) window.launchQueue.setConsumer(async p=>{ if(!p.files||!p.files.length) return; await BOOTED;
+  try{ const f=await p.files[0].getFile(); if(isProjFile(f)) openProjectFile(f); else incoming(f); }catch(e){ console.warn(e); toast('Could not open that file.'); } });
 
 /* ---------- share links: the stack (not the photo) packed into the URL hash ---------- */
 const b64u={
@@ -2723,7 +2737,7 @@ $('#bShare').onclick=shareStack;
   if(resumed&&S.doc.kind!=='sample') toast('Welcome back. Your last session is restored.');
   restoring=true; HIST.s=[]; HIST.i=-1; commit(); restoring=false;
   if(PROJ.bootClean) PROJ.key=HIST.s[HIST.i].key; renderAll(); setTool('touch');
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); updInstallUI(); bootDone();
 })();
 </script>
 
